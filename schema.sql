@@ -69,24 +69,35 @@ CREATE TABLE Dim_Skill (
 -- FACT TABLE
 -- ============================================================
 CREATE TABLE Fact_Unemployment (
-  FactID INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  LocationID INT NOT NULL REFERENCES Dim_Location(LocationID),
   TimeID INT NOT NULL REFERENCES Dim_Time(TimeID),
   EducationID INT NOT NULL REFERENCES Dim_Education(EducationID),
-  AgegroupID INT NOT NULL REFERENCES Dim_Agegroup(AgegroupID),
+  AgegroupID INT NOT NULL REFERENCES Dim_AgeGroup(AgeGroupID),
   SkillID INT NOT NULL REFERENCES Dim_Skill(SkillID),
-  LocationID INT NOT NULL REFERENCES Dim_Location(LocationID),
   TotalUnemployed INT NOT NULL CHECK (TotalUnemployed >= 0),
-  TotalLaborForce INT NOT NULL CHECK (TotalLaborForce >= 0),
+  TotalLaborForce INT NOT NULL CHECK (TotalLaborForce > 0),
   UnemploymentRate NUMERIC(5,2) NOT NULL CHECK (UnemploymentRate BETWEEN 0 AND 100),
   EmploymentRate NUMERIC(5,2) NOT NULL CHECK (EmploymentRate BETWEEN 0 AND 100),
   AvgMonthlyIncome NUMERIC(10,2) NOT NULL CHECK (AvgMonthlyIncome >= 0),
-  CONSTRAINT uq_unemployment_grain
-  UNIQUE (TimeID, EducationID, AgegroupID, SkillID, LocationID)
+  PRIMARY KEY (
+    LocationID,
+    TimeID,
+    EducationID,
+    AgeGroupID,
+    SkillID
+  )
 );
--- Comments: Foreign keys were defined and properly linked to the corresponding dimension tables in order to enfroce referential integrity. The measures TotalUnemployed and TotalLaborForce must not be negative as negative 
--- population values are logically invalid. Therefor, each of these attributes is protected by a CHECK constraint ensuring that only non negative values are accepted.
--- The attributes UnemploymentRate and EmploymentRate represent percentage-based data. They are therefore defined using the data type NUMERIC(5,2) allowing a maximum of five digits in total with two decimal places e.g 100,00.
+-- Comments: Foreign keys were defined and properly linked to the corresponding dimension tables in order to enfroce referential integrity. This ensures that each record in the fact table references valid records in
+-- the dimension tables.
+--
+-- The attributes UnemploymentRate and EmploymentRate represent percentage-based data. They are therefore defined using the data type NUMERIC(5,2) allowing a maximum of five digits in total with two decimal places 
+-- e.g 100,00.
+--
 -- In addition, CHECK constraints ensure that these values remain within the logically valid range of 0 to 100 percent. 
--- The attribute AvgMonthlyIncome is defined as NUMERIC(10,2), allowing up to ten digits in total with two decimal places. A CHECK constraint ensures that the value cannot be negative, as income cannot logically fall bellow zero.
--- Finally, a UNIQUE constraint was introduced to prevent duplicaiton of the defined grain. In other words, the database must not allow two or more rows representing the examt same combination of dimensional keys. Allowing
--- such duplicates would compromise analytical consistency as it would be unclear which record represents the correct measure for that multidimensional context.
+--
+-- The attribute AvgMonthlyIncome is defined as NUMERIC(10,2), allowing up to ten digits in total with two decimal places. A CHECK constraint ensures that the value cannot be negative, as income cannot logically fall
+-- bellow zero.
+--
+-- Finally, the primary key of the fact table is defined as a composite key consisting of the foreign keys (LocationID, TimeID, EducationID, AgegroupID, SkillID). This reflects the defined grain of the fact table 
+-- where each row represents a unique combination of location, time, education level, age group and skill cateogry. By defining these attributes as the primary key, the database preventns duplicate rows with the 
+-- same dimensional combination and ensures analytical constistency.
